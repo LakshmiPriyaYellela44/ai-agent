@@ -3,12 +3,22 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from uuid import uuid4
 import requests
+import logging
 
 from app.services.workflow import run_workflow
 from app.services.patch_executor import apply_patch
 from app.services.pr_service import create_pr
 from app.services.patch_handler import save_patch, get_patch_instructions
+from app.services.qa_service import (
+    answer_question,
+    ask_about_repo,
+    ask_about_ticket,
+    ask_combined,
+    QASession
+)
 from app.api.multi_repo_endpoints import router as multi_repo_router
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI()
 
@@ -41,6 +51,7 @@ app.add_middleware(
 app.include_router(multi_repo_router)
 
 sessions = {}
+qa_sessions = {}  # Store Q&A conversation sessions
 
 
 def create_pr_from_branch(repo_url: str, branch_name: str, ticket_key: str, base_branch: str = "main") -> tuple[dict, str]:
@@ -129,6 +140,29 @@ class MultiRepoRequest(BaseModel):
     """Request model for multi-repo workflows with structured data"""
     ticket_key: str
     repos: list[str]  # List of repo URLs instead of comma-separated string
+
+
+# Q&A Request Models
+class AskQuestionRequest(BaseModel):
+    """Request model for asking questions about repo or ticket"""
+    question: str
+    repo_name: str = None  # Repository name (e.g., "practise")
+    ticket_key: str = None  # JIRA ticket key (e.g., "LEAR-3")
+    session_id: str = None  # Optional for conversation continuity
+
+
+class AskRepoRequest(BaseModel):
+    """Request model for questions about a specific repository"""
+    question: str
+    repo_name: str  # Repository name
+    session_id: str = None
+
+
+class AskTicketRequest(BaseModel):
+    """Request model for questions about a JIRA ticket"""
+    question: str
+    ticket_key: str  # JIRA ticket key
+    session_id: str = None
 
 
 @app.get("/health")
@@ -670,4 +704,236 @@ def approve(session: str):
                     "suggestion": "Verify GitHub token, repository access, and that branch is properly pushed"
                 }
             )
+
+
+
+# ============================================================
+# Q&A ENDPOINTS - Knowledge Base Question Answering
+# ============================================================
+
+@app.post("/ask")
+def ask_question(request: AskQuestionRequest):
+    """
+    Ask a question about repository code or JIRA tickets.
+    Combines RAG retrieval with JIRA context for comprehensive answers.
+    """
+    try:
+        # Validate input
+        if not request.question or not request.question.strip():
+            return {
+                "status": "error",
+                "message": "Question cannot be empty",
+                "code": "EMPTY_QUESTION"
+            }
+        
+        if not request.repo_name and not request.ticket_key:
+            return {
+                "status": "error",
+                "message": "Must provide either repo_name or ticket_key",
+                "code": "MISSING_CONTEXT"
+            }
+        
+        # Get or create session
+        session = None
+        if request.session_id:
+            session = qa_sessions.get(request.session_id)
+        
+        # If no session, create new one
+        if not session:
+            session_id = str(uuid4())
+            session = QASession(
+                session_id=session_id,
+                repo_name=request.repo_name,
+                ticket_key=request.ticket_key
+            )
+            qa_sessions[session_id] = session
+        
+        logger.info(f"â“ Question: {request.question}")
+        if request.repo_name:
+            logger.info(f"   ðŸ“š Repository: {request.repo_name}")
+        if request.ticket_key:
+            logger.info(f"   ðŸŽ« Ticket: {request.ticket_key}")
+        
+        # Get answer
+        answer = answer_question(
+            question=request.question,
+            repo_name=request.repo_name,
+            ticket_key=request.ticket_key,
+            session=session
+        )
+        
+        return {
+            "status": "success",
+            "session_id": session.session_id,
+            "question": request.question,
+            "answer": answer,
+            "context": {
+                "repo_name": request.repo_name,
+                "ticket_key": request.ticket_key
+            },
+            "message_count": len(session.messages)
+        }
+    
+    except Exception as e:
+        logger.error(f"âŒ Error answering question: {str(e)}")
+        return {
+            "status": "error",
+            "message": str(e),
+            "code": "ANSWER_ERROR"
+        }
+
+
+@app.post("/ask/repo")
+def ask_repo_question(request: AskRepoRequest):
+    """Ask a question specifically about a repository"""
+    try:
+        if not request.question or not request.question.strip():
+            return {"status": "error", "message": "Question cannot be empty"}
+        
+        # Get or create session
+        session = None
+        if request.session_id:
+            session = qa_sessions.get(request.session_id)
+        
+        if not session:
+            session_id = str(uuid4())
+            session = QASession(session_id=session_id, repo_name=request.repo_name)
+            qa_sessions[session_id] = session
+        
+        logger.info(f"â“ Repo Question: {request.question}")
+        logger.info(f"   ðŸ“š Repository: {request.repo_name}")
+        
+        # Get answer
+        answer = ask_about_repo(request.question, request.repo_name, session=session)
+        
+        return {
+            "status": "success",
+            "session_id": session.session_id,
+            "question": request.question,
+            "answer": answer,
+            "repo_name": request.repo_name,
+            "message_count": len(session.messages)
+        }
+    
+    except Exception as e:
+        logger.error(f"âŒ Error: {str(e)}")
+        return {"status": "error", "message": str(e)}
+
+
+@app.post("/ask/ticket")
+def ask_ticket_question(request: AskTicketRequest):
+    """Ask a question specifically about a JIRA ticket"""
+    try:
+        if not request.question or not request.question.strip():
+            return {"status": "error", "message": "Question cannot be empty"}
+        
+        # Get or create session
+        session = None
+        if request.session_id:
+            session = qa_sessions.get(request.session_id)
+        
+        if not session:
+            session_id = str(uuid4())
+            session = QASession(session_id=session_id, ticket_key=request.ticket_key)
+            qa_sessions[session_id] = session
+        
+        logger.info(f"â“ Ticket Question: {request.question}")
+        logger.info(f"   ðŸŽ« Ticket: {request.ticket_key}")
+        
+        # Get answer
+        answer = ask_about_ticket(request.question, request.ticket_key, session=session)
+        
+        return {
+            "status": "success",
+            "session_id": session.session_id,
+            "question": request.question,
+            "answer": answer,
+            "ticket_key": request.ticket_key,
+            "message_count": len(session.messages)
+        }
+    
+    except Exception as e:
+        logger.error(f"âŒ Error: {str(e)}")
+        return {"status": "error", "message": str(e)}
+
+
+@app.get("/ask/session/{session_id}")
+def get_qa_session(session_id: str):
+    """Get conversation history for a Q&A session"""
+    session = qa_sessions.get(session_id)
+    
+    if not session:
+        return {
+            "status": "error",
+            "message": f"Session {session_id} not found"
+        }
+    
+    return {
+        "status": "success",
+        "session_id": session_id,
+        "created_at": session.created_at.isoformat(),
+        "updated_at": session.updated_at.isoformat(),
+        "context": {
+            "repo_name": session.repo_name,
+            "ticket_key": session.ticket_key
+        },
+        "messages": [
+            {
+                "role": msg["role"],
+                "content": msg["content"],
+                "timestamp": msg["timestamp"].isoformat()
+            }
+            for msg in session.messages
+        ],
+        "message_count": len(session.messages)
+    }
+
+
+@app.post("/ask/session/{session_id}/continue")
+def continue_qa_session(session_id: str, request: AskQuestionRequest):
+    """Continue a Q&A conversation in an existing session"""
+    session = qa_sessions.get(session_id)
+    
+    if not session:
+        return {
+            "status": "error",
+            "message": f"Session {session_id} not found"
+        }
+    
+    try:
+        # Get answer using existing session context
+        answer = answer_question(
+            question=request.question,
+            repo_name=session.repo_name,
+            ticket_key=session.ticket_key,
+            session=session
+        )
+        
+        return {
+            "status": "success",
+            "session_id": session_id,
+            "question": request.question,
+            "answer": answer,
+            "message_count": len(session.messages)
+        }
+    
+    except Exception as e:
+        logger.error(f"âŒ Error: {str(e)}")
+        return {"status": "error", "message": str(e)}
+
+
+@app.delete("/ask/session/{session_id}")
+def clear_qa_session(session_id: str):
+    """Clear a Q&A session history"""
+    if session_id in qa_sessions:
+        del qa_sessions[session_id]
+        return {
+            "status": "success",
+            "message": f"Session {session_id} cleared"
+        }
+    else:
+        return {
+            "status": "error",
+            "message": f"Session {session_id} not found"
+        }
 

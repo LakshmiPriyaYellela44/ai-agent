@@ -7,5 +7,14 @@
     "branch_name": "ai-patch-lear-1-1775284911379",
     "files_created": 1,
     "completed_at": null
+  },
+  "LEAR-4:https://github.com/LakshmiPriyaYellela44/ai-agent": {
+    "ticket_key": "LEAR-4",
+    "repo_url": "https://github.com/LakshmiPriyaYellela44/ai-agent",
+    "pr_number": 1,
+    "pr_url": "https://github.com/LakshmiPriyaYellela44/ai-agent/pull/1",
+    "branch_name": "ai-patch-lear-4-1775304700021",
+    "files_created": 7,
+    "completed_at": null
   }
 }
