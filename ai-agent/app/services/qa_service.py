@@ -220,3 +220,135 @@ def ask_combined(
         ticket_key=ticket_key,
         session=session
     )
+
+
+def check_repo_indexed(repo_name: str) -> tuple[bool, int]:
+    """
+    Check if a repository is already indexed in the database
+    
+    Args:
+        repo_name: Name of the repository to check
+    
+    Returns:
+        Tuple of (is_indexed: bool, chunk_count: int)
+    """
+    from app.db.session import SessionLocal
+    from app.db.models import CodeChunk
+    
+    db = SessionLocal()
+    try:
+        chunk_count = db.query(CodeChunk).filter_by(repo=repo_name).count()
+        is_indexed = chunk_count > 0
+        logger.info(f"✅ Repository check - {repo_name}: indexed={is_indexed}, chunks={chunk_count}")
+        return is_indexed, chunk_count
+    finally:
+        db.close()
+
+
+def get_or_index_repo(repo_url: str, repo_name: str, clone_path: Optional[str] = None) -> dict:
+    """
+    Get repository info or auto-index if not already indexed
+    
+    Workflow:
+    1. Check if repo is already indexed
+    2. If YES: Return status with chunk count
+    3. If NO: Clone repo and trigger indexing
+    
+    Args:
+        repo_url: GitHub repository URL (e.g., https://github.com/user/repo.git)
+        repo_name: Repository name for identification
+        clone_path: Optional custom clone path (default: temp directory)
+    
+    Returns:
+        Dict with keys:
+            - indexed: bool (was already indexed or just indexed)
+            - chunk_count: int (number of code chunks)
+            - repo_name: str (repository name)
+            - status: str (description of action taken)
+    
+    Raises:
+        ValueError: If URL is invalid or cloning fails
+        Exception: If indexing fails
+    """
+    import subprocess
+    import tempfile
+    import shutil
+    from pathlib import Path
+    
+    # Check if already indexed
+    is_indexed, chunk_count = check_repo_indexed(repo_name)
+    if is_indexed:
+        logger.info(f"📦 Repository already indexed: {repo_name} ({chunk_count} chunks)")
+        return {
+            "indexed": True,
+            "chunk_count": chunk_count,
+            "repo_name": repo_name,
+            "status": f"Repository already indexed with {chunk_count} code chunks"
+        }
+    
+    # Not indexed yet - need to clone and index
+    logger.info(f"📥 Starting auto-indexing for: {repo_name}")
+    logger.info(f"   Repository URL: {repo_url}")
+    
+    # Prepare clone directory
+    if clone_path is None:
+        clone_path = Path(tempfile.gettempdir()) / repo_name
+    else:
+        clone_path = Path(clone_path)
+    
+    # Clean up existing directory if present
+    if clone_path.exists():
+        logger.info(f"   Cleaning up existing directory: {clone_path}")
+        shutil.rmtree(clone_path)
+    
+    try:
+        # Clone the repository
+        logger.info(f"🔄 Cloning repository...")
+        result = subprocess.run(
+            ["git", "clone", "--depth=1", repo_url, str(clone_path)],
+            capture_output=True,
+            text=True,
+            timeout=300  # 5 minute timeout for clone
+        )
+        
+        if result.returncode != 0:
+            error_msg = result.stderr or result.stdout
+            logger.error(f"❌ Clone failed: {error_msg}")
+            raise ValueError(f"Failed to clone repository: {error_msg}")
+        
+        logger.info(f"✅ Repository cloned successfully")
+        
+        # Index the repository
+        logger.info(f"📚 Indexing repository content...")
+        from app.rag.indexer import index_repo
+        
+        index_repo(str(clone_path), repo_name)
+        
+        # Get final chunk count
+        _, final_chunk_count = check_repo_indexed(repo_name)
+        
+        logger.info(f"✅ Indexing complete: {final_chunk_count} chunks indexed")
+        
+        return {
+            "indexed": True,
+            "chunk_count": final_chunk_count,
+            "repo_name": repo_name,
+            "status": f"Repository successfully indexed with {final_chunk_count} code chunks"
+        }
+    
+    except subprocess.TimeoutExpired:
+        logger.error(f"❌ Clone operation timed out after 5 minutes")
+        raise TimeoutError("Repository clone operation timed out (5 minutes)")
+    
+    except Exception as e:
+        logger.error(f"❌ Error during auto-indexing: {str(e)}")
+        raise
+    
+    finally:
+        # Clean up temporary clone directory
+        if clone_path.exists():
+            try:
+                logger.info(f"🧹 Cleaning up temporary files")
+                shutil.rmtree(clone_path)
+            except Exception as e:
+                logger.warning(f"⚠️  Could not clean up temp directory: {str(e)}")
