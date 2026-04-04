@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import axios from "axios";
 import PullRequestDisplay from "./components/PullRequestDisplay";
+import QASection from "./components/QASection";
 import "./App.css";
 
 // Get backend URL from environment or determine automatically
@@ -31,6 +32,7 @@ const BACKEND_URL = getBackendUrl();
 console.log(`🔌 Using backend URL: ${BACKEND_URL}`);
 
 export default function App() {
+  const [activeTab, setActiveTab] = useState("code"); // "code" or "qa"
   const [messages, setMessages] = useState([
     { type: "bot", text: "👋 Hi! I'm an AI Code Agent. I can generate code patches from JIRA tickets.\n\n📝 Enter a JIRA ticket key and a GitHub repo URL to get started!" }
   ]);
@@ -210,7 +212,24 @@ export default function App() {
 
   return (
     <div className="app-container">
-      <div className="chat-box">
+      <div className="tab-navigation">
+        <button
+          className={`tab-button ${activeTab === "code" ? "active" : ""}`}
+          onClick={() => setActiveTab("code")}
+        >
+          🚀 Code Generation
+        </button>
+        <button
+          className={`tab-button ${activeTab === "qa" ? "active" : ""}`}
+          onClick={() => setActiveTab("qa")}
+        >
+          ❓ Knowledge Q&A
+        </button>
+      </div>
+
+      {activeTab === "code" ? (
+        // Code Generation Tab
+        <div className="chat-box">
         <div className="chat-header">
           <h1>🤖 AI Code Agent</h1>
           <p>Generate code patches from JIRA tickets</p>
@@ -318,6 +337,10 @@ export default function App() {
           </div>
         </div>
       </div>
+      ) : (
+        // Q&A Tab
+        <QASection backendUrl={BACKEND_URL} />
+      )}
     </div>
   );
 }

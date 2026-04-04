@@ -348,3 +348,391 @@ pre {
 .pr-display-section::-webkit-scrollbar-thumb:hover {
   background: #999;
 }
+
+/* Tab Navigation */
+.app-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.tab-navigation {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+  width: 100%;
+  max-width: 900px;
+  justify-content: center;
+}
+
+.tab-button {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 8px 8px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  background: rgba(255, 255, 255, 0.3);
+  color: white;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.tab-button:hover {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.tab-button.active {
+  background: white;
+  color: #667eea;
+}
+
+/* Chat Box (Code Generation) */
+.chat-box {
+  width: 100%;
+  max-width: 900px;
+  height: 90vh;
+  max-height: 800px;
+  background: white;
+  border-radius: 0 12px 12px 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Q&A Section */
+.qa-section {
+  width: 100%;
+  max-width: 900px;
+  height: 90vh;
+  max-height: 800px;
+  background: white;
+  border-radius: 0 12px 12px 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.qa-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.qa-header {
+  background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+  color: white;
+  padding: 20px;
+  text-align: center;
+  border-bottom: 2px solid #0e7490;
+}
+
+.qa-header h2 {
+  font-size: 24px;
+  margin-bottom: 5px;
+}
+
+.qa-header p {
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+.qa-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #f9fafb;
+}
+
+.qa-message {
+  display: flex;
+  animation: slideIn 0.3s ease-in-out;
+}
+
+.qa-message.user {
+  justify-content: flex-end;
+}
+
+.qa-message.bot {
+  justify-content: flex-start;
+}
+
+.qa-message-content {
+  max-width: 70%;
+  padding: 12px 16px;
+  border-radius: 12px;
+  line-height: 1.5;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  font-size: 14px;
+}
+
+.qa-message.user .qa-message-content {
+  background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+  color: white;
+  border-bottom-right-radius: 4px;
+}
+
+.qa-message.bot .qa-message-content {
+  background: #e5e7eb;
+  color: #1f2937;
+  border-bottom-left-radius: 4px;
+}
+
+.qa-context {
+  padding: 15px 20px;
+  background: #f0f9ff;
+  border-top: 1px solid #bfdbfe;
+  border-bottom: 1px solid #bfdbfe;
+}
+
+.context-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.context-row input {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 13px;
+  background: white;
+}
+
+.context-row input:focus {
+  outline: none;
+  border-color: #06b6d4;
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.1);
+}
+
+.context-row input:disabled {
+  background: #f3f4f6;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.mode-indicator {
+  font-size: 12px;
+  font-weight: 600;
+  color: #0891b2;
+  text-align: center;
+  padding: 8px 12px;
+  background: white;
+  border-radius: 6px;
+  border-left: 3px solid #06b6d4;
+}
+
+.qa-input-section {
+  background: white;
+  border-top: 1px solid #e5e7eb;
+  padding: 15px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.qa-input-group {
+  display: flex;
+  gap: 10px;
+}
+
+.qa-input {
+  flex: 1;
+  padding: 12px 16px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  transition: all 0.3s ease;
+}
+
+.qa-input:focus {
+  outline: none;
+  border-color: #06b6d4;
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.1);
+}
+
+.qa-input:disabled {
+  background: #f3f4f6;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.btn-qa {
+  padding: 12px 20px;
+  background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+.btn-qa:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(6, 182, 212, 0.4);
+}
+
+.btn-qa:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.qa-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.session-badge {
+  font-size: 12px;
+  padding: 6px 12px;
+  background: #ecfca8;
+  color: #5a6322;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.btn-clear {
+  padding: 8px 16px;
+  background: #f97316;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn-clear:hover:not(:disabled) {
+  background: #ea580c;
+  transform: translateY(-2px);
+}
+
+.btn-clear:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Scrollbar styling for Q&A */
+.qa-messages::-webkit-scrollbar {
+  width: 8px;
+}
+
+.qa-messages::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+.qa-messages::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 4px;
+}
+
+.qa-messages::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* Responsive for tabs */
+@media (max-width: 768px) {
+  .tab-navigation {
+    gap: 5px;
+  }
+
+  .tab-button {
+    flex: 1;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  .qa-context {
+    padding: 12px 15px;
+  }
+
+  .context-row {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .context-row input {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .qa-messages {
+    padding: 15px;
+  }
+
+  .qa-message-content {
+    max-width: 85%;
+    font-size: 13px;
+  }
+
+  .qa-input-group {
+    gap: 8px;
+  }
+
+  .qa-input {
+    font-size: 13px;
+    padding: 10px 12px;
+  }
+
+  .btn-qa {
+    padding: 10px 16px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .tab-navigation {
+    gap: 3px;
+  }
+
+  .tab-button {
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+
+  .chat-box,
+  .qa-section {
+    border-radius: 0;
+    height: 100vh;
+    max-height: none;
+  }
+
+  .qa-input-group {
+    flex-direction: column;
+  }
+
+  .btn-qa {
+    width: 100%;
+  }
+
+  .qa-actions {
+    flex-direction: column;
+  }
+
+  .session-badge {
+    width: 100%;
+    text-align: center;
+  }
+
+  .btn-clear {
+    width: 100%;
+  }
+}
