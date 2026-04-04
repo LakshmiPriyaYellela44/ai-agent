@@ -11,7 +11,7 @@ from datetime import datetime
 
 from app.rag.retriever import retrieve as rag_retrieve
 from app.services.jira_service import get_issue_details
-from app.llm.groq_client import generate as llm_generate
+from app.llm.groq_client import generate_answer
 
 logger = logging.getLogger(__name__)
 
@@ -150,7 +150,7 @@ Format your answer with:
     # 6. Generate answer using LLM
     try:
         logger.info(f"   🧠 Generating answer...")
-        answer = llm_generate(prompt, "")
+        answer = generate_answer(prompt)
         
         # Add to session if provided
         if session:

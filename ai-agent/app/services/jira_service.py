@@ -159,6 +159,27 @@ Recent Comments:
         return formatted
 
 
+def get_issue_details(ticket_key: str) -> dict:
+    """
+    Fetch and parse JIRA issue details
+    
+    Args:
+        ticket_key: JIRA ticket key (e.g., "LEAR-3")
+    
+    Returns:
+        Dictionary with parsed issue details or None if not found
+    """
+    try:
+        client = JiraClient()
+        issue_data = client.get_issue(ticket_key)
+        return client.parse_issue(issue_data)
+    except Exception as e:
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.warning(f"Could not fetch JIRA ticket {ticket_key}: {str(e)}")
+        return None
+
+
 def get_jira_ticket(ticket_key):
     """Convenience function to fetch and format JIRA ticket"""
     try:

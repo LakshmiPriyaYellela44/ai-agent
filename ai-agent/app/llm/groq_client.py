@@ -130,3 +130,61 @@ Ensure all strings are properly escaped."""
         logger.warning(f"   ⚠️  Generated neither patches nor files")
     
     return patch if patch else "", files if files else []
+
+
+def generate_answer(prompt: str) -> str:
+    """
+    Generate a text answer for Q&A or general queries.
+    Unlike generate(), this returns plain text, not JSON.
+    
+    Args:
+        prompt: The prompt/question for the LLM
+    
+    Returns:
+        Text answer from the LLM
+    """
+    logger.info("🤖 Calling LLM for answer generation...")
+    logger.debug(f"   📝 Prompt length: {len(prompt)} chars")
+    
+    try:
+        res = client.chat.completions.create(
+            model="gpt-4-turbo",
+            messages=[
+                {
+                    "role": "system",
+                    "content": """You are a helpful knowledge assistant for software development teams.
+You answer questions about code repositories, JIRA tickets, and development practices.
+Provide clear, concise, and accurate answers based on the context provided.
+Format your response with clear structure and examples where applicable."""
+                },
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
+            temperature=0.7,
+            max_tokens=2000,
+            top_p=0.95
+        )
+    except Exception as e:
+        logger.warning(f"   ⚠️  GPT-4 not available, falling back to gpt-3.5-turbo: {str(e)}")
+        res = client.chat.completions.create(
+            model="gpt-3.5-turbo",
+            messages=[
+                {
+                    "role": "system",
+                    "content": """You are a helpful knowledge assistant for software development teams.
+Answer questions concisely and accurately."""
+                },
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
+            temperature=0.7,
+            max_tokens=2000
+        )
+    
+    answer = res.choices[0].message.content.strip()
+    logger.info(f"   ✅ Answer generated ({len(answer)} chars)")
+    return answer
