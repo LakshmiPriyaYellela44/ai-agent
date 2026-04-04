@@ -533,6 +533,84 @@ pre {
   border-left: 3px solid #06b6d4;
 }
 
+/* Auto-Indexing Section */
+.qa-indexing-section {
+  padding: 15px 20px;
+  background: #f0fdf4;
+  border-bottom: 2px solid #86efac;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.qa-indexing-section h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: #15803d;
+  margin: 0;
+}
+
+.indexing-input-group {
+  display: flex;
+  gap: 10px;
+}
+
+.repo-url-input {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid #86efac;
+  border-radius: 6px;
+  font-size: 13px;
+  background: white;
+  transition: all 0.3s ease;
+}
+
+.repo-url-input:focus {
+  outline: none;
+  border-color: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
+}
+
+.repo-url-input:disabled {
+  background: #f3f4f6;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.btn-index {
+  padding: 10px 16px;
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+.btn-index:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.4);
+}
+
+.btn-index:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.indexing-progress {
+  font-size: 12px;
+  padding: 8px 12px;
+  background: white;
+  border-left: 3px solid #22c55e;
+  border-radius: 4px;
+  color: #15803d;
+  font-weight: 500;
+  animation: slideIn 0.3s ease-in-out;
+}
+
 .qa-input-section {
   background: white;
   border-top: 1px solid #e5e7eb;
