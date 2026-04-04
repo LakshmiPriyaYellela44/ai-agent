@@ -113,6 +113,13 @@ export default function QASection({ backendUrl }) {
         addQAMessage("bot", `⏱️ Request timeout. The backend might be busy. Try again in a moment.`);
       } else if (error.message === "Network Error" || !error.response) {
         addQAMessage("bot", `🔌 Connection Error: Backend unavailable at ${backendUrl}\n\n💡 Please ensure:\n• Backend server is running on port 9000\n• You have repository/ticket context selected`);
+      } else if (error.response?.status === 422) {
+        // Validation error
+        const detail = error.response?.data?.detail;
+        const errorMsg = Array.isArray(detail) 
+          ? detail.map(e => `${e.loc?.join('.')}: ${e.msg}`).join('\n')
+          : detail || error.response?.data?.message || "Invalid request format";
+        addQAMessage("bot", `❌ Validation Error:\n${errorMsg}\n\n💡 Make sure you've filled in all required fields.`);
       } else {
         const errorMsg = error.response?.data?.detail || error.response?.data?.message || error.message;
         addQAMessage("bot", `❌ Error: ${errorMsg}\n\n💡 Try selecting a repository or ticket for better context.`);

@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from typing import Optional
 from uuid import uuid4
 import requests
 import logging
@@ -146,23 +147,23 @@ class MultiRepoRequest(BaseModel):
 class AskQuestionRequest(BaseModel):
     """Request model for asking questions about repo or ticket"""
     question: str
-    repo_name: str = None  # Repository name (e.g., "practise")
-    ticket_key: str = None  # JIRA ticket key (e.g., "LEAR-3")
-    session_id: str = None  # Optional for conversation continuity
+    repo_name: Optional[str] = None  # Repository name (e.g., "practise")
+    ticket_key: Optional[str] = None  # JIRA ticket key (e.g., "LEAR-3")
+    session_id: Optional[str] = None  # Optional for conversation continuity
 
 
 class AskRepoRequest(BaseModel):
     """Request model for questions about a specific repository"""
     question: str
     repo_name: str  # Repository name
-    session_id: str = None
+    session_id: Optional[str] = None
 
 
 class AskTicketRequest(BaseModel):
     """Request model for questions about a JIRA ticket"""
     question: str
     ticket_key: str  # JIRA ticket key
-    session_id: str = None
+    session_id: Optional[str] = None
 
 
 @app.get("/health")
