@@ -1,0 +1,14 @@
+[tool.poetry]
+name = 'project_name'
+version = '0.1.0'
+description = ''
+authors = ['Your Name <you@example.com>']
+
+[tool.poetry.dependencies]
+python = '^3.8'
+
+[tool.poetry.dev-dependencies]
+pytest = '^6.0'
+black = '^20.8b1'
+isort = '^5.6.4'
+flake8 = '^3.8.4'
