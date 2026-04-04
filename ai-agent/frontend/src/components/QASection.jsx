@@ -3,15 +3,12 @@ import axios from "axios";
 
 export default function QASection({ backendUrl }) {
   const [qaMessages, setQAMessages] = useState([
-    { type: "bot", text: "💬 Welcome to Q&A! Ask me anything about your repository or JIRA tickets.\n\n❓ Examples:\n• 'What does the authentication service do?'\n• 'Explain the database schema'\n• 'How do I add a new API endpoint?'\n• 'What are the requirements for LEAR-3?'\n\n⭐ NEW: Enter a GitHub URL to auto-index and analyze repositories!" }
+    { type: "bot", text: "💬 Welcome to Q&A! Ask me anything about your repository or JIRA tickets.\n\n❓ Examples:\n• 'What does the authentication service do?'\n• 'Explain the database schema'\n• 'How do I add a new API endpoint?'\n• 'What are the requirements for LEAR-3?'" }
   ]);
   const [question, setQuestion] = useState("");
-  const [repoUrl, setRepoUrl] = useState("");
   const [selectedRepo, setSelectedRepo] = useState("");
   const [selectedTicket, setSelectedTicket] = useState("");
   const [qaLoading, setQALoading] = useState(false);
-  const [isIndexing, setIsIndexing] = useState(false);
-  const [indexingProgress, setIndexingProgress] = useState("");
   const [qaMode, setQAMode] = useState("general"); // "general", "repo", "ticket", "combined"
   const [sessionId, setSessionId] = useState(null);
   const messagesEndRef = useRef(null);
@@ -29,92 +26,6 @@ export default function QASection({ backendUrl }) {
     if (selectedRepo) return "repo";
     if (selectedTicket) return "ticket";
     return "general";
-  };
-
-  // Extract repo name from GitHub URL
-  const extractRepoName = (url) => {
-    try {
-      const match = url.match(/\/([^/]+?)(\.git)?$/);
-      return match ? match[1] : null;
-    } catch {
-      return null;
-    }
-  };
-
-  // Auto-index repository from URL
-  const handleAutoIndexRepo = async () => {
-    if (!repoUrl.trim()) {
-      addQAMessage("bot", "❌ Please enter a GitHub repository URL");
-      return;
-    }
-
-    const extractedName = extractRepoName(repoUrl);
-    if (!extractedName) {
-      addQAMessage("bot", "❌ Invalid GitHub URL format. Expected: https://github.com/user/repo or https://github.com/user/repo.git");
-      return;
-    }
-
-    setIsIndexing(true);
-    setIndexingProgress("🔍 Checking if repository is already indexed...");
-    addQAMessage("bot", `🔄 Processing repository: ${extractedName}`);
-
-    try {
-      // First check if already indexed
-      const checkRes = await axios.get(
-        `${backendUrl}/index/repo/check/${extractedName}`,
-        { timeout: 10000 }
-      );
-
-      if (checkRes.data.is_indexed) {
-        setIndexingProgress(`✅ Repository already indexed (${checkRes.data.chunk_count} chunks)`);
-        setSelectedRepo(extractedName);
-        addQAMessage("bot", `✅ Repository "${extractedName}" is already indexed!\n\n📊 Chunks available: ${checkRes.data.chunk_count}\n\nYou can now ask questions about this repository.`);
-      } else {
-        setIndexingProgress("📥 Repository not indexed. Starting indexing process...");
-        
-        // Call auto-index endpoint
-        const indexRes = await axios.post(
-          `${backendUrl}/ask/repo/auto`,
-          { question: "Start indexing", repo_url: repoUrl, repo_name: extractedName },
-          { timeout: 120000 } // 2-minute timeout for large repos
-        );
-
-        if (indexRes.data.indexed) {
-          setIndexingProgress(`✅ Indexing complete (${indexRes.data.chunk_count} chunks)`);
-          setSelectedRepo(extractedName);
-          addQAMessage("bot", `✅ Repository "${extractedName}" has been indexed successfully!\n\n📊 Chunks indexed: ${indexRes.data.chunk_count}\n\nYou can now ask questions about this repository.`);
-        } else {
-          setIndexingProgress("⚠️ Indexing status unclear");
-          addQAMessage("bot", `⚠️ Repository processing completed but status unclear. Try asking a question anyway.`);
-          setSelectedRepo(extractedName);
-        }
-      }
-
-      setRepoUrl(""); // Clear URL input after success
-    } catch (error) {
-      console.error("❌ Indexing error:", error);
-      
-      if (error.code === 'ECONNABORTED') {
-        setIndexingProgress("⏱️ Indexing timeout - repository may be large");
-        addQAMessage("bot", `⏱️ Indexing took too long (>2 minutes). The repository might be very large. Try again or use a smaller repository.`);
-      } else if (!error.response) {
-        setIndexingProgress("🔌 Connection error");
-        addQAMessage("bot", `🔌 Connection Error: Backend unavailable at ${backendUrl}`);
-      } else if (error.response?.status === 422) {
-        const detail = error.response?.data?.detail;
-        const errorMsg = Array.isArray(detail) 
-          ? detail.map(e => `${e.loc?.join('.')}: ${e.msg}`).join('\n')
-          : detail || "Invalid request format";
-        setIndexingProgress("❌ Validation error");
-        addQAMessage("bot", `❌ Error: ${errorMsg}`);
-      } else {
-        const errorMsg = error.response?.data?.error || error.response?.data?.detail || error.message;
-        setIndexingProgress(`❌ ${errorMsg}`);
-        addQAMessage("bot", `❌ Indexing failed: ${errorMsg}\n\n💡 Make sure the URL is a valid GitHub repository.`);
-      }
-    }
-
-    setIsIndexing(false);
   };
 
   const askQuestion = async () => {
@@ -222,7 +133,7 @@ export default function QASection({ backendUrl }) {
   const clearSession = () => {
     setSessionId(null);
     setQAMessages([
-      { type: "bot", text: "💬 Welcome to Q&A! Ask me anything about your repository or JIRA tickets.\n\n❓ Examples:\n• 'What does the authentication service do?'\n• 'Explain the database schema'\n• 'How do I add a new API endpoint?'\n• 'What are the requirements for LEAR-3?'\n\n⭐ NEW: Enter a GitHub URL to auto-index and analyze repositories!" }
+      { type: "bot", text: "💬 Welcome to Q&A! Ask me anything about your repository or JIRA tickets.\n\n❓ Examples:\n• 'What does the authentication service do?'\n• 'Explain the database schema'\n• 'How do I add a new API endpoint?'\n• 'What are the requirements for LEAR-3?'" }
     ]);
     addQAMessage("bot", "🔄 Conversation history cleared. Starting fresh!");
   };
@@ -232,7 +143,7 @@ export default function QASection({ backendUrl }) {
       <div className="qa-container">
         <div className="qa-header">
           <h2>❓ Knowledge Base Q&A</h2>
-          <p>Ask questions about your repository and tickets. Auto-index GitHub repositories for instant analysis!</p>
+          <p>Ask questions about your repository and tickets</p>
         </div>
 
         <div className="qa-messages">
@@ -269,38 +180,11 @@ export default function QASection({ backendUrl }) {
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Auto-Indexing Section */}
-        <div className="qa-indexing-section">
-          <h3>🔍 Auto-Index Repository</h3>
-          <div className="indexing-input-group">
-            <input
-              type="text"
-              placeholder="GitHub URL (e.g., https://github.com/user/repo.git)"
-              value={repoUrl}
-              onChange={(e) => setRepoUrl(e.target.value)}
-              disabled={isIndexing || qaLoading}
-              className="repo-url-input"
-            />
-            <button
-              onClick={handleAutoIndexRepo}
-              disabled={isIndexing || qaLoading || !repoUrl.trim()}
-              className="btn btn-index"
-            >
-              {isIndexing ? "⏳ Indexing..." : "📥 Index Repo"}
-            </button>
-          </div>
-          {indexingProgress && (
-            <div className="indexing-progress">
-              {indexingProgress}
-            </div>
-          )}
-        </div>
-
         <div className="qa-context">
           <div className="context-row">
             <input
               type="text"
-              placeholder="Repository name (e.g., practise) - Auto-filled or manual"
+              placeholder="Repository name (e.g., practise) - Optional"
               value={selectedRepo}
               onChange={(e) => setSelectedRepo(e.target.value)}
               disabled={qaLoading}

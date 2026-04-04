@@ -6,89 +6,14 @@ Combines RAG retrieval with JIRA information to answer user questions.
 """
 
 import logging
-from typing import List, Dict, Optional, Tuple
+from typing import List, Dict, Optional
 from datetime import datetime
 
 from app.rag.retriever import retrieve as rag_retrieve
-from app.rag.indexer import index_repo
 from app.services.jira_service import get_issue_details
-from app.services.repo_manager import clone_repo
 from app.llm.groq_client import generate_answer
-from app.db.session import SessionLocal
-from app.db.models import CodeChunk
 
 logger = logging.getLogger(__name__)
-
-
-def check_repo_indexed(repo_name: str) -> Tuple[bool, int]:
-    """
-    Check if a repository is already indexed in the database
-    
-    Args:
-        repo_name: Repository name to check
-    
-    Returns:
-        Tuple of (is_indexed: bool, chunk_count: int)
-    """
-    try:
-        db = SessionLocal()
-        chunks = db.query(CodeChunk).filter_by(repo=repo_name).all()
-        is_indexed = len(chunks) > 0
-        chunk_count = len(chunks)
-        db.close()
-        
-        if is_indexed:
-            logger.info(f"✅ Repository '{repo_name}' is indexed with {chunk_count} chunks")
-        else:
-            logger.info(f"⚠️  Repository '{repo_name}' is NOT indexed")
-        
-        return is_indexed, chunk_count
-    except Exception as e:
-        logger.error(f"Error checking repo indexing status: {str(e)}")
-        return False, 0
-
-
-def get_or_index_repo(repo_url: str, repo_name: str) -> Tuple[bool, str, int]:
-    """
-    Get a repository (clone if needed) and index it if not already indexed
-    
-    Args:
-        repo_url: GitHub repository URL (e.g., https://github.com/user/repo.git)
-        repo_name: Repository name for database storage
-    
-    Returns:
-        Tuple of (success: bool, message: str, chunk_count: int)
-    """
-    try:
-        # Step 1: Check if already indexed
-        is_indexed, chunk_count = check_repo_indexed(repo_name)
-        
-        if is_indexed:
-            msg = f"✅ Repository '{repo_name}' ready! Found {chunk_count} indexed code chunks."
-            logger.info(msg)
-            return True, msg, chunk_count
-        
-        # Step 2: Clone repository
-        logger.info(f"🔄 Cloning repository: {repo_url}")
-        repo_path = clone_repo(repo_url)
-        logger.info(f"   ✅ Cloned to: {repo_path}")
-        
-        # Step 3: Index repository
-        logger.info(f"🔍 Indexing repository: {repo_name}")
-        index_repo(repo_path, repo_name)
-        
-        # Step 4: Verify indexing
-        _, final_chunk_count = check_repo_indexed(repo_name)
-        
-        msg = f"✅ Repository '{repo_name}' indexed successfully! Created {final_chunk_count} code chunks."
-        logger.info(msg)
-        
-        return True, msg, final_chunk_count
-    
-    except Exception as e:
-        error_msg = f"❌ Error indexing repository: {str(e)}"
-        logger.error(error_msg)
-        return False, error_msg, 0
 
 
 class QASession:

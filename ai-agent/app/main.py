@@ -15,9 +15,7 @@ from app.services.qa_service import (
     ask_about_repo,
     ask_about_ticket,
     ask_combined,
-    QASession,
-    check_repo_indexed,
-    get_or_index_repo
+    QASession
 )
 from app.api.multi_repo_endpoints import router as multi_repo_router
 
@@ -158,7 +156,6 @@ class AskRepoRequest(BaseModel):
     """Request model for questions about a specific repository"""
     question: str
     repo_name: str  # Repository name
-    repo_url: Optional[str] = None  # Optional URL for auto-indexing
     session_id: Optional[str] = None
 
 
@@ -940,111 +937,4 @@ def clear_qa_session(session_id: str):
             "status": "error",
             "message": f"Session {session_id} not found"
         }
-
-
-class IndexRepoRequest(BaseModel):
-    """Request model for indexing a repository"""
-    repo_url: str  # GitHub repository URL
-    repo_name: Optional[str] = None  # Optional custom name (extracted from URL if not provided)
-
-
-@app.post("/index/repo")
-def index_repository(request: IndexRepoRequest):
-    """Index a GitHub repository for Q&A retrieval"""
-    try:
-        # Extract repo name from URL if not provided
-        repo_name = request.repo_name or request.repo_url.split("/")[-1].replace(".git", "")
-        
-        logger.info(f"Starting repository indexing: {repo_name}")
-        logger.info(f"URL: {request.repo_url}")
-        
-        # Check if already indexed
-        is_indexed, chunk_count = check_repo_indexed(repo_name)
-        
-        if is_indexed:
-            return {
-                "status": "already_indexed",
-                "repo_name": repo_name,
-                "message": f"Repository already indexed with {chunk_count} chunks",
-                "chunk_count": chunk_count
-            }
-        
-        # Clone and index
-        success, msg, final_chunk_count = get_or_index_repo(request.repo_url, repo_name)
-        
-        if success:
-            return {
-                "status": "success",
-                "repo_name": repo_name,
-                "message": msg,
-                "chunk_count": final_chunk_count
-            }
-        else:
-            return {
-                "status": "error",
-                "repo_name": repo_name,
-                "message": msg
-            }
-    
-    except Exception as e:
-        logger.error(f"Error indexing repository: {str(e)}")
-        return {
-            "status": "error",
-            "message": f"Error indexing repository: {str(e)}"
-        }
-
-
-@app.post("/ask/repo/auto")
-def ask_repo_with_auto_index(request: AskRepoRequest):
-    """Ask a question about a repository with automatic indexing"""
-    try:
-        if not request.question or not request.question.strip():
-            return {"status": "error", "message": "Question cannot be empty"}
-        
-        if not request.repo_name and not request.repo_url:
-            return {"status": "error", "message": "Provide either repo_name or repo_url"}
-        
-        # Extract repo name from URL if not provided
-        repo_name = request.repo_name or (request.repo_url.split("/")[-1].replace(".git", "") if request.repo_url else None)
-        
-        # Step 1: Auto-index if URL provided
-        indexing_message = None
-        if request.repo_url:
-            logger.info(f"Auto-indexing repository: {repo_name}")
-            success, msg, chunk_count = get_or_index_repo(request.repo_url, repo_name)
-            indexing_message = msg
-            
-            if not success:
-                return {
-                    "status": "error",
-                    "message": msg,
-                    "indexing_status": "failed"
-                }
-        
-        # Step 2: Get or create session
-        session = None
-        if request.session_id:
-            session = qa_sessions.get(request.session_id)
-        
-        if not session:
-            session_id = str(uuid4())
-            session = QASession(session_id=session_id, repo_name=repo_name)
-            qa_sessions[session_id] = session
-        
-        # Step 3: Get answer
-        answer = ask_about_repo(request.question, repo_name, session=session)
-        
-        return {
-            "status": "success",
-            "session_id": session.session_id,
-            "question": request.question,
-            "answer": answer,
-            "repo_name": repo_name,
-            "message_count": len(session.messages),
-            "indexing_message": indexing_message
-        }
-    
-    except Exception as e:
-        logger.error(f"Error: {str(e)}")
-        return {"status": "error", "message": str(e)}
 
