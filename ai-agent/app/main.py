@@ -15,7 +15,9 @@ from app.services.qa_service import (
     ask_about_repo,
     ask_about_ticket,
     ask_combined,
-    QASession
+    QASession,
+    check_repo_indexed,
+    get_or_index_repo
 )
 from app.api.multi_repo_endpoints import router as multi_repo_router
 
@@ -936,5 +938,190 @@ def clear_qa_session(session_id: str):
         return {
             "status": "error",
             "message": f"Session {session_id} not found"
+        }
+
+
+# ==================== AUTO-INDEXING ENDPOINTS ====================
+
+class IndexRepoRequest(BaseModel):
+    """Request model for repository indexing"""
+    repo_url: str
+    repo_name: Optional[str] = None
+
+
+@app.get("/index/repo/check/{repo_name}")
+def check_repository_indexed(repo_name: str):
+    """
+    Check if a repository is already indexed
+    
+    Returns:
+        - is_indexed: bool (whether repo is indexed)
+        - chunk_count: int (number of code chunks if indexed)
+    """
+    from app.services.qa_service import check_repo_indexed
+    
+    try:
+        is_indexed, chunk_count = check_repo_indexed(repo_name)
+        return {
+            "status": "success",
+            "repo_name": repo_name,
+            "is_indexed": is_indexed,
+            "chunk_count": chunk_count
+        }
+    except Exception as e:
+        logger.error(f"❌ Error checking repository: {str(e)}")
+        return {
+            "status": "error",
+            "message": str(e)
+        }
+
+
+@app.post("/index/repo")
+def index_repository(request: IndexRepoRequest):
+    """
+    Manually trigger repository indexing
+    
+    Workflow:
+    1. Checks if repo is already indexed (skips if yes)
+    2. Clones repository from GitHub URL
+    3. Indexes all supported code files
+    4. Stores embeddings in database
+    
+    Returns:
+        - indexed: bool
+        - chunk_count: int
+        - status: str (description of what happened)
+    """
+    from app.services.qa_service import get_or_index_repo
+    
+    if not request.repo_url or not request.repo_name:
+        return {
+            "status": "error",
+            "message": "Both repo_url and repo_name are required"
+        }
+    
+    try:
+        logger.info(f"📥 Indexing repository: {request.repo_name}")
+        logger.info(f"   URL: {request.repo_url}")
+        
+        result = get_or_index_repo(
+            repo_url=request.repo_url,
+            repo_name=request.repo_name
+        )
+        
+        return {
+            "status": "success",
+            **result
+        }
+    
+    except TimeoutError as e:
+        logger.error(f"⏱️  Timeout: {str(e)}")
+        return {
+            "status": "error",
+            "message": f"Repository indexing timed out: {str(e)}"
+        }
+    except ValueError as e:
+        logger.error(f"❌ Invalid input: {str(e)}")
+        return {
+            "status": "error",
+            "message": str(e)
+        }
+    except Exception as e:
+        logger.error(f"❌ Indexing error: {str(e)}")
+        return {
+            "status": "error",
+            "message": str(e)
+        }
+
+
+@app.post("/ask/repo/auto")
+def ask_with_auto_index(request: dict):
+    """
+    Ask a question about a repository with automatic indexing
+    
+    Workflow:
+    1. Check if repo is indexed
+    2. If not indexed: Clone and index automatically
+    3. Answer the question using indexed content
+    
+    Request body:
+    {
+        "question": "What does this repo do?",
+        "repo_url": "https://github.com/user/repo.git",
+        "repo_name": "repo",
+        "session_id": "optional-session-id"
+    }
+    """
+    from app.services.qa_service import get_or_index_repo, answer_question, QASession
+    
+    question = request.get("question", "")
+    repo_url = request.get("repo_url", "")
+    repo_name = request.get("repo_name", "")
+    session_id = request.get("session_id", None)
+    
+    if not question or not repo_url:
+        return {
+            "status": "error",
+            "message": "Both 'question' and 'repo_url' are required"
+        }
+    
+    if not repo_name:
+        # Extract repo name from URL if not provided
+        import re
+        match = re.search(r'/([^/]+?)(\.git)?$', repo_url)
+        if match:
+            repo_name = match.group(1)
+        else:
+            return {
+                "status": "error",
+                "message": "Could not extract repository name from URL"
+            }
+    
+    try:
+        logger.info(f"🚀 Auto-indexing workflow started")
+        logger.info(f"   Repository: {repo_name}")
+        logger.info(f"   URL: {repo_url}")
+        
+        # Auto-index if needed
+        index_result = get_or_index_repo(repo_url, repo_name)
+        logger.info(f"✅ Repository ready: {index_result['status']}")
+        
+        # Get or create session
+        if not session_id:
+            session_id = str(uuid4())
+        
+        if session_id not in qa_sessions:
+            qa_sessions[session_id] = QASession(session_id, repo_name=repo_name)
+        
+        session = qa_sessions[session_id]
+        
+        # Answer the question
+        logger.info(f"💭 Generating answer...")
+        answer = answer_question(
+            question=question,
+            repo_name=repo_name,
+            session=session
+        )
+        
+        return {
+            "status": "success",
+            "session_id": session_id,
+            "question": question,
+            "answer": answer,
+            "indexed": index_result["indexed"],
+            "chunk_count": index_result["chunk_count"],
+            "repo_name": repo_name
+        }
+    
+    except TimeoutError:
+        return {
+            "status": "error",
+            "message": "Repository indexing timed out (5 minutes). Repository may be very large."
+        }
+    except Exception as e:
+        logger.error(f"❌ Error: {str(e)}")
+        return {
+            "status": "error",
+            "message": str(e)
         }
 
