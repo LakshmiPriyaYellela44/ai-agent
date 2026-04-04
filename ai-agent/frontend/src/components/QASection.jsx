@@ -67,16 +67,22 @@ export default function QASection({ backendUrl }) {
           session_id: sessionId
         };
       } else {
-        // General question mode
-        payload = {
-          question,
-          session_id: sessionId
-        };
+        // General mode requires context per backend spec
+        addQAMessage("bot", "⚠️ Please provide a repository name or JIRA ticket for context to get better answers.");
+        setQuestion("");
+        setQAMessages(prev => prev.slice(0, -2));
+        setQALoading(false);
+        return;
       }
 
       console.log(`📤 POST ${endpoint}`, payload);
 
-      const res = await axios.post(endpoint, payload);
+      const res = await axios.post(endpoint, payload, {
+        timeout: 30000,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
 
       if (res.status === 200 && res.data.answer) {
         // Remove the placeholder message
@@ -103,8 +109,14 @@ export default function QASection({ backendUrl }) {
       console.error("❌ Q&A error:", error);
       setQAMessages(prev => prev.slice(0, -1));
 
-      const errorMsg = error.response?.data?.detail || error.response?.data?.message || error.message;
-      addQAMessage("bot", `❌ Error: ${errorMsg}\n\n💡 Try selecting a repository or ticket for better context.`);
+      if (error.code === 'ECONNABORTED') {
+        addQAMessage("bot", `⏱️ Request timeout. The backend might be busy. Try again in a moment.`);
+      } else if (error.message === "Network Error" || !error.response) {
+        addQAMessage("bot", `🔌 Connection Error: Backend unavailable at ${backendUrl}\n\n💡 Please ensure:\n• Backend server is running on port 9000\n• You have repository/ticket context selected`);
+      } else {
+        const errorMsg = error.response?.data?.detail || error.response?.data?.message || error.message;
+        addQAMessage("bot", `❌ Error: ${errorMsg}\n\n💡 Try selecting a repository or ticket for better context.`);
+      }
     }
 
     setQuestion("");
