@@ -1,1 +1,2 @@
-"""Main package for my_project."""
+"""My project package."""
+__version__ = "1.0.0"

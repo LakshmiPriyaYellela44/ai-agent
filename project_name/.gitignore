@@ -32,8 +32,33 @@ share/python-wheels/
 *.manifest
 *.spec
 
-# Editor directories and files
-.idea
-.vscode
+# Test files
+.cache
+.pytest_cache/
+.coverage
+coverage.xml
+*.py,cover
+
+# Environments
+.env
+.venv/
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# IDEs and editors
+.idea/
+.vscode/
 *.swp
 *.swo
+*.sublime-workspace
+
+# Logs
+*.log
+*.csv
+
+# Operating System
+.DS_Store
+Thumbs.db
