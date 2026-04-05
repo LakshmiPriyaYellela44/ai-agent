@@ -1,13 +1,14 @@
-# My Project
+# Project Name
 
-## Overview
-This is a Python project template designed to provide a standardized structure for Python development.
+This is a standardized Python boilerplate for new projects.
 
 ## Features
-- Configuration system with environment variable support
-- CLI interface with argparse
-- Structured logging
-- Testing setup with pytest
 
-## Installation
-To set up the project environment:
+- Environment configuration
+- Logging setup
+- CLI interface
+- Testing framework
+
+## Setup
+
+To set up the project, run:

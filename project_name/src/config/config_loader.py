@@ -2,8 +2,8 @@ from dotenv import load_dotenv
 import os
 
 class ConfigLoader:
-    def __init__(self, filepath):
-        load_dotenv(filepath)
+    def __init__(self, env_file):
+        load_dotenv(env_file)
 
     def get(self, key):
         return os.getenv(key)
@@ -17,5 +17,5 @@ class ConfigLoader:
     def require(self, key):
         value = os.getenv(key)
         if value is None:
-            raise ValueError(f"Configuration key {key} is required but not set.")
+            raise ValueError(f"Required configuration '{key}' not found.")
         return value

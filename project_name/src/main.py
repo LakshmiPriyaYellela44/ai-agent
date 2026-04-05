@@ -1,17 +1,10 @@
-import argparse
-from src.config.config_loader import ConfigLoader
-from src.utils import retry, timing
+from project_name.config.config_loader import ConfigLoader
+from project_name.cli import main as cli_main
 
-@retry
-@timing
 def main():
-    parser = argparse.ArgumentParser(description='CLI tool for my_project.')
-    parser.add_argument('--config', type=str, help='Path to configuration file.')
-    args = parser.parse_args()
-
-    config_loader = ConfigLoader(args.config)
-    api_key = config_loader.require('API_KEY')
-    print(f"API Key: {api_key}")
+    config = ConfigLoader('.env')
+    api_key = config.require('API_KEY')
+    cli_main()
 
 if __name__ == '__main__':
     main()

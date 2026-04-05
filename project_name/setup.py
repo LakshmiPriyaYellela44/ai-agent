@@ -1,12 +1,12 @@
 from setuptools import setup, find_packages
 
 setup(
-    name='my_project',
+    name='project_name',
     version='1.0.0',
     packages=find_packages(),
     entry_points={
         'console_scripts': [
-            'my_project = src.main:main',
+            'project_name = project_name.cli:main',
         ],
     },
     install_requires=[
