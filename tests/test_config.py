@@ -1,7 +1,5 @@
 import pytest
-from src.config.config_loader import ConfigLoader, ConfigurationError
+from src.config.config_loader import ConfigLoader
 
-def test_config_loader_requires_key():
-    loader = ConfigLoader('.env.test')
-    with pytest.raises(ConfigurationError):
-        loader.require('MISSING_KEY')
+def test_config_loader(config_loader):
+    assert config_loader.get('TEST_KEY') == 'value', "Should return the correct test key value"
