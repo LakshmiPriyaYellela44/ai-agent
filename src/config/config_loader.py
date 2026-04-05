@@ -4,7 +4,7 @@ import os
 class ConfigLoader:
     def __init__(self, filepath):
         load_dotenv(filepath)
-    
+
     def get(self, key):
         return os.getenv(key)
 

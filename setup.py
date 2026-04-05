@@ -13,6 +13,6 @@ setup(
         'python-dotenv>=1.0.0',
         'pytest>=7.0.0',
         'click>=8.1.0',
-        'pydantic>=2.0.0',
+        'pydantic>=2.0.0'
     ],
 )

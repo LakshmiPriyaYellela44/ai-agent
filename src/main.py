@@ -10,7 +10,8 @@ def main():
     args = parser.parse_args()
 
     config = ConfigLoader(args.config)
-    print(f"API Key: {config.require('API_KEY')}")
+    api_key = config.require('API_KEY')
+    print(f"API Key: {api_key}")
 
 if __name__ == '__main__':
     main()

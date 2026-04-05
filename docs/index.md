@@ -1,3 +1,9 @@
-# Project Documentation
+# Documentation
 
-Welcome to the project documentation. Here you will find everything you need to know to get started with this project.
+Welcome to the documentation for My Project.
+
+## Sections
+
+- **Installation**: Instructions on how to install and setup the project.
+- **Configuration**: Guide on configuring the project.
+- **Usage**: How to use the project after installation.
