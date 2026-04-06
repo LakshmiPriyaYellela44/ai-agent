@@ -1,10 +1,12 @@
 # Project Name Documentation
 
-Welcome to the documentation for Project Name. This project is designed to provide a standardized Python boilerplate for new projects.
+Welcome to the documentation for Project Name.
 
-## Features
+## Configuration
 
-- Configuration system with environment variable support
-- Structured logging
-- Command-line interface
-- Extensive testing setup
+The project uses environment variables for configuration which can be loaded from a `.env` file using the `ConfigLoader` class.
+
+## CLI Commands
+
+- `init`: Initialize the application.
+- `run`: Run the application.

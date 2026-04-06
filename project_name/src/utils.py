@@ -1,19 +1,19 @@
 import time
 import functools
 
-def retry(attempts=3, delay=2):
+def retry(max_attempts=3, delay_seconds=1):
     def decorator(func):
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
-            nonlocal attempts
-            while attempts > 0:
+            attempts = 0
+            while attempts < max_attempts:
                 try:
                     return func(*args, **kwargs)
                 except Exception as e:
-                    print(f"Retrying {func.__name__}, attempts left: {attempts-1}")
-                    time.sleep(delay)
-                    attempts -= 1
-            raise Exception(f"Failed after {attempts} attempts")
+                    print(f"Attempt {attempts+1} failed: {e}")
+                    time.sleep(delay_seconds)
+                    attempts += 1
+            raise Exception("Max retry attempts reached")
         return wrapper
     return decorator
 

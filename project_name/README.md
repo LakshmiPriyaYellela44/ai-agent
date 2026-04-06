@@ -1,13 +1,13 @@
 # Project Name
 
-This is a standardized Python boilerplate for new projects.
+This is a boilerplate project template for Python applications.
 
 ## Features
 
-- Environment configuration
-- Logging setup
-- CLI interface
-- Testing framework
+- Configuration management with `.env` files.
+- CLI for managing application commands.
+- Structured logging.
+- Testing setup with pytest.
 
 ## Setup
 
