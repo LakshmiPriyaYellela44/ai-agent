@@ -1,6 +1,6 @@
 import pytest
-from project_name.config.config_loader import ConfigLoader
+from src.config_loader import ConfigLoader
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope='module')
 def config():
     return ConfigLoader('.env.test')
