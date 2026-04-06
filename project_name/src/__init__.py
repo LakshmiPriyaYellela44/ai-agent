@@ -1,1 +1,1 @@
-"""Initialize the project package."""
+"""Main package for project_name."""

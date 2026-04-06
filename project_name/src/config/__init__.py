@@ -1,1 +1,1 @@
-"""Configuration package for my_project."""
+"""Configuration package for project_name."""

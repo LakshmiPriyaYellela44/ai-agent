@@ -1,5 +1,5 @@
 import pytest
-from project_name.config.config_loader import ConfigLoader
+from src.config.config_loader import ConfigLoader
 
 @pytest.fixture(scope="session")
 def config():
